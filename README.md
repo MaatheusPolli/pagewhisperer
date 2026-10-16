@@ -2,7 +2,7 @@
 
 ![Status](https://img.shields.io/badge/Status-Beta--V1.1-brightgreen)
 ![Versão](https://img.shields.io/badge/Versão-1.1.0-blue)
-![Licença](https://img.shields.io/github/license/matheuspolli/pagewhisperer?color=yellow)
+![Licença](https://img.shields.io/badge/Licença-MIT%20pessoal%20%2B%20comercial-yellow)
 ![Chrome AI](https://img.shields.io/badge/Chrome%20Built--in%20AI-Gemini%20Nano-blue)
 
 **PageWhisperer** é uma extensão para Google Chrome (Manifest V3) que injeta um painel lateral inteligente em qualquer página da web. Utilizando o **Gemini Nano** (IA nativa do Chrome), a ferramenta oferece resumos estruturados, extração de pontos-chave e uma interface de Q&A (perguntas e respostas) — tudo processado 100% localmente e offline.
@@ -51,11 +51,36 @@ Como o projeto utiliza APIs experimentais do Chrome, é necessário habilitar as
 
 ## 🛠️ Instalação (Modo Desenvolvedor)
 
-1.  Clone este repositório: `git clone https://github.com/matheuspolli/pagewhisperer.git`
+1.  Clone este repositório: `git clone https://github.com/MaatheusPolli/pagewhisperer.git`
 2.  Abra o Chrome e acesse `chrome://extensions/`.
 3.  Ative o **Modo do desenvolvedor** (canto superior direito).
 4.  Clique em **Carregar sem compactação** e selecione a pasta raiz do projeto.
 5.  Fixe o ícone do PageWhisperer na sua barra de ferramentas.
+
+> ⚠️ O `manifest.json` referencia ícones em `icons/` (16, 48 e 128 px), que ainda precisam ser adicionados para a extensão carregar sem erro.
+
+## 📂 Estrutura
+
+```text
+├── manifest.json                 Manifest V3 (side panel, atalho Ctrl+Shift+P)
+├── background/service-worker.js  abre o painel e roteia mensagens
+├── content/content-script.js     extrai o conteúdo principal da página
+├── sidepanel/                    panel.html, panel.js, panel.css
+├── services/                     aiService.js, translationService.js
+└── tests/all.test.js             node --test + jsdom
+```
+
+## 🧪 Testes
+
+```bash
+npm install
+npm test              # node --test
+npm run test:coverage
+```
+
+## 🗺️ Planejamento
+
+- Roadmap e histórico: [roadmap.md](roadmap.md)
 
 ---
 
@@ -63,7 +88,11 @@ Como o projeto utiliza APIs experimentais do Chrome, é necessário habilitar as
 
 Matheus Gasparotto Polli
 
----
+## Licença
 
-## 📄 Licença
-Distribuído sob a licença MIT. Veja `LICENSE` para mais informações.
+Este projeto usa **licença dupla**. O texto completo está em [LICENSE](LICENSE).
+
+- **Uso pessoal, educacional e não comercial:** livre, nos termos da licença MIT (mantenha o aviso de copyright).
+- **Uso comercial:** exige licença comercial. Isso inclui usar em produto ou serviço comercial, vender acesso ou derivados, usar em atividades com fins lucrativos e implantar em empresas.
+
+Contato para licença comercial: ma.polli@hotmail.com
