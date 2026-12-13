@@ -1,14 +1,26 @@
+/**
+ * Tradução e detecção de idioma com as APIs nativas do Chrome:
+ * globais `LanguageDetector` e `Translator`, com `availability()` antes de `create()`.
+ */
 export class TranslationService {
+    _hasDetector() {
+        return typeof LanguageDetector !== 'undefined';
+    }
+
+    _hasTranslator() {
+        return typeof Translator !== 'undefined';
+    }
+
     async detectLanguage(text) {
-        if (!('ai' in self) || !('languageDetector' in self.ai)) {
-            return 'en'; // Fallback to EN if detector is not available
+        if (!this._hasDetector()) {
+            return 'en'; // Fallback para EN se o detector não existir
         }
-        
+
         try {
-            const capabilities = await self.ai.languageDetector.capabilities();
-            if (capabilities.available === 'no') return 'en';
-            
-            const detector = await self.ai.languageDetector.create();
+            const availability = await LanguageDetector.availability();
+            if (availability === 'unavailable') return 'en';
+
+            const detector = await LanguageDetector.create();
             const results = await detector.detect(text.slice(0, 1000));
             return results[0]?.detectedLanguage || 'en';
         } catch (error) {
@@ -18,7 +30,7 @@ export class TranslationService {
     }
 
     async translate(text, targetLang = 'pt') {
-        if (!('ai' in self) || !('translator' in self.ai)) {
+        if (!this._hasTranslator()) {
             console.warn('Translator API not available');
             return text;
         }
@@ -27,19 +39,15 @@ export class TranslationService {
             const sourceLang = await this.detectLanguage(text);
             if (sourceLang === targetLang) return text;
 
-            const capabilities = await self.ai.translator.capabilities();
-            const availability = capabilities.languagePairAvailable(sourceLang, targetLang);
-            
-            if (availability === 'no') {
+            const options = { sourceLanguage: sourceLang, targetLanguage: targetLang };
+            const availability = await Translator.availability(options);
+
+            if (availability === 'unavailable') {
                 console.warn(`Translation pair ${sourceLang}->${targetLang} not available.`);
                 return text;
             }
 
-            const translator = await self.ai.translator.create({
-                sourceLanguage: sourceLang,
-                targetLanguage: targetLang
-            });
-
+            const translator = await Translator.create(options);
             return await translator.translate(text);
         } catch (error) {
             console.error('Translation failed:', error);

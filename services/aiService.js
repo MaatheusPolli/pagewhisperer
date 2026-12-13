@@ -1,3 +1,9 @@
+const EXPECTED_LANGUAGE = 'en';
+
+const SYSTEM_PROMPT = `You are a helpful assistant that summarizes web pages.
+Always return your response in a clear, structured format.
+If the user asks for a summary, provide 2-3 paragraphs followed by a "Key Points" list.`;
+
 export class AIService {
     constructor() {
         this.session = null;
@@ -5,58 +11,27 @@ export class AIService {
         this.onDownloadProgress = null;
     }
 
-    _detectAPI() {
-        const potentialRoots = [
-            { name: 'window.ai.languageModel', get: () => window?.ai?.languageModel },
-            { name: 'window.ai.assistant', get: () => window?.ai?.assistant },
-            { name: 'window.model', get: () => window?.model },
-            { name: 'self.LanguageModel', get: () => self?.LanguageModel },
-            { name: 'navigator.ai.languageModel', get: () => navigator?.ai?.languageModel },
-            { name: 'window.chrome.ai.languageModel', get: () => window?.chrome?.ai?.languageModel }
-        ];
+    _hasLanguageModel() {
+        return typeof LanguageModel !== 'undefined';
+    }
 
-        for (const { name, get } of potentialRoots) {
-            try {
-                const api = get();
-                if (api) {
-                    console.log(`API encontrada em ${name}`);
-                    
-                    // Fallback de Namespace: Garante que o objeto window.ai seja criado
-                    if (typeof window !== 'undefined') {
-                        if (!window.ai) window.ai = {};
-                        // Normalização: Força o mapeamento para window.ai.languageModel
-                        window.ai.languageModel = api;
-                    }
-                    
-                    // Também garante em self para compatibilidade em diferentes contextos
-                    if (typeof self !== 'undefined' && self !== window) {
-                        if (!self.ai) self.ai = {};
-                        self.ai.languageModel = api;
-                    }
-                    
-                    return api;
-                }
-            } catch (e) {
-                // Ignora erros durante a detecção
-            }
-        }
-        return null;
+    _expectedOutputs() {
+        return [{ type: 'text', languages: [EXPECTED_LANGUAGE] }];
     }
 
     async checkAvailability() {
-        const api = this._detectAPI();
-        
-        if (!api) {
+        if (!this._hasLanguageModel()) {
             throw new Error("Prompt API (Gemini Nano) is not available. Check chrome://flags.");
         }
-        
-        // Parâmetros de Ativação: 'expectedOutputLanguage' ajuda a despertar a API
-        const availability = await window.ai.languageModel.availability({ expectedOutputLanguage: 'en' });
-        
-        if (availability === 'no') {
+
+        const availability = await LanguageModel.availability({
+            expectedOutputs: this._expectedOutputs()
+        });
+
+        if (availability === 'unavailable') {
             throw new Error("AI Model is not supported on this device.");
         }
-        return availability; // 'available' or 'after-download'
+        return availability; // 'available' | 'downloadable' | 'downloading'
     }
 
     async _withRetry(fn, retries = 2) {
@@ -73,7 +48,7 @@ export class AIService {
                 }
             }
         }
-        console.error("All AI attempts failed. Using fallback.");
+        console.error("All AI attempts failed. Using fallback.", lastError);
         return "Desculpe, não foi possível processar o conteúdo no momento. Por favor, tente novamente em instantes.";
     }
 
@@ -83,23 +58,23 @@ export class AIService {
             this.session = null;
         }
 
-        // Parâmetros de Ativação: Adicionando expectedOutputLanguage
         const options = {
-            expectedOutputLanguage: 'en'
-        };
-        
-        if (systemPrompt) options.systemPrompt = systemPrompt;
-        
-        options.monitor = (m) => {
-            m.addEventListener('downloadprogress', (e) => {
-                if (this.onDownloadProgress) {
-                    const progress = Math.round((e.loaded / e.total) * 100);
-                    this.onDownloadProgress(progress);
-                }
-            });
+            expectedOutputs: this._expectedOutputs(),
+            monitor: (m) => {
+                m.addEventListener('downloadprogress', (e) => {
+                    if (this.onDownloadProgress) {
+                        const progress = Math.round((e.loaded / e.total) * 100);
+                        this.onDownloadProgress(progress);
+                    }
+                });
+            }
         };
 
-        this.session = await window.ai.languageModel.create(options);
+        if (systemPrompt) {
+            options.initialPrompts = [{ role: 'system', content: systemPrompt }];
+        }
+
+        this.session = await LanguageModel.create(options);
         return this.session;
     }
 
@@ -114,12 +89,8 @@ export class AIService {
             actions: `Extract action items and next steps from this content. Title: "${title}". Content: ${text}`
         };
 
-        const systemPrompt = `You are a helpful assistant that summarizes web pages. 
-        Always return your response in a clear, structured format. 
-        If the user asks for a summary, provide 2-3 paragraphs followed by a "Key Points" list.`;
-
         return this._withRetry(async () => {
-            const session = await this._createSession(systemPrompt);
+            const session = await this._createSession(SYSTEM_PROMPT);
             const prompt = prompts[mode] || prompts.normal;
             return await session.promptStreaming(prompt, {
                 signal: this.abortController.signal
@@ -134,7 +105,7 @@ export class AIService {
         return this._withRetry(async () => {
             const session = await this._createSession();
             const prompt = `Context: ${pageText.slice(0, 5000)}\n\nQuestion: ${question}\n\nAnswer based ONLY on the context above. If the answer is not in the context, say you don't know.`;
-            
+
             return await session.promptStreaming(prompt, {
                 signal: this.abortController.signal
             });

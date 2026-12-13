@@ -1,3 +1,7 @@
+// Evita registrar o listener mais de uma vez quando injetado sob demanda
+if (!globalThis.__pageWhispererLoaded) {
+globalThis.__pageWhispererLoaded = true;
+
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     if (request.type === 'GET_PAGE_CONTENT') {
         try {
@@ -21,3 +25,4 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     }
     return true; // Keep channel open for async
 });
+}

@@ -1,5 +1,6 @@
 import { AIService } from '../services/aiService.js';
 import { TranslationService } from '../services/translationService.js';
+import { formatMarkdown, calculateTimeSaved } from '../services/formatService.js';
 
 const aiService = new AIService();
 const translationService = new TranslationService();
@@ -39,40 +40,6 @@ let currentMode = 'normal';
 
 // --- Helpers ---
 
-/**
- * Secure Markdown-to-HTML formatter with XSS protection
- */
-function formatMarkdown(text) {
-    // 1. Escape HTML entities to prevent XSS
-    const escaped = text
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-
-    // 2. Apply formatting to the escaped text
-    return escaped
-        .replace(/^### (.*$)/gim, '<h3>$1</h3>')
-        .replace(/^## (.*$)/gim, '<h2>$1</h2>')
-        .replace(/^# (.*$)/gim, '<h1>$1</h1>')
-        .replace(/^\* (.*$)/gim, '<li>$1</li>')
-        .replace(/^\- (.*$)/gim, '<li>$1</li>')
-        .replace(/\*\*(.*)\*\*/gim, '<strong>$1</strong>')
-        .replace(/\*(.*)\*/gim, '<em>$1</em>')
-        .replace(/\n/gim, '<br>');
-}
-
-/**
- * Estimate time saved (200 wpm)
- */
-function calculateTimeSaved(originalText, summaryText) {
-    const originalWords = originalText.trim().split(/\s+/).length;
-    const summaryWords = summaryText.trim().split(/\s+/).length;
-    const minutesSaved = Math.max(1, Math.round((originalWords - summaryWords) / 200));
-    return minutesSaved;
-}
-
 // --- Logic ---
 
 async function init() {
@@ -80,7 +47,7 @@ async function init() {
         const availability = await aiService.checkAvailability();
         elements.statusDot.classList.add('ready');
         
-        if (availability === 'after-download') {
+        if (availability === 'downloadable' || availability === 'downloading') {
             elements.progressContainer.classList.remove('hidden');
         }
 
@@ -254,10 +221,17 @@ async function loadHistory() {
     history.forEach(item => {
         const div = document.createElement('div');
         div.className = 'history-item';
-        div.innerHTML = `
-            <div class="history-item-title">${item.title}</div>
-            <div class="history-item-date">${new Date(item.date).toLocaleDateString()}</div>
-        `;
+
+        // Título vem da página (não confiável): sempre via textContent
+        const titleEl = document.createElement('div');
+        titleEl.className = 'history-item-title';
+        titleEl.textContent = item.title;
+
+        const dateEl = document.createElement('div');
+        dateEl.className = 'history-item-date';
+        dateEl.textContent = new Date(item.date).toLocaleDateString();
+
+        div.append(titleEl, dateEl);
         div.onclick = () => {
             displayResult(item.summary);
         };

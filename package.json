@@ -1,13 +1,14 @@
 {
   "name": "pagewhisperer",
-  "version": "1.0.0",
+  "license": "SEE LICENSE IN LICENSE",
+  "version": "1.1.0",
   "type": "module",
   "description": "AI-powered page summarizer — offline, private, instant.",
   "author": "Matheus Gasparotto Polli",
   "scripts": {
-    "test": "node --test tests/*.test.js",
-    "test:coverage": "node --test --experimental-test-coverage tests/*.test.js",
-    "test:watch": "node --test --watch tests/*.test.js"
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage",
+    "test:watch": "node --test --watch"
   },
   "devDependencies": {
     "jsdom": "^24.1.3"
