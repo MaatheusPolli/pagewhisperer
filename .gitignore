@@ -4,3 +4,6 @@ docs/post-linkedin.md
 
 # Documentação interna: não versionar
 docs/
+
+# Arquivos pessoais locais; não incluir em novos commits
+Imagens/
