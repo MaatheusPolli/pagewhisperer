@@ -24,6 +24,9 @@
             <div id="welcome-screen">
                 <p>Clique no botão abaixo para resumir a página atual.</p>
                 <button id="summarize-btn">Resumir Página</button>
+                <label for="summary-instructions">Foco do resumo (opcional)</label>
+                <textarea id="summary-instructions" maxlength="1000" rows="3" placeholder="Ex.: destaque datas, decisões e próximos passos."></textarea>
+                <label><input type="checkbox" id="native-summarizer"> Summarizer API nativa (experimental, só Normal e Técnico)</label>
                 <div id="history-section" class="hidden">
                     <h4>Histórico Recente</h4>
                     <div id="history-list"></div>
@@ -39,6 +42,7 @@
                     </div>
                     <span id="progress-text">0%</span>
                 </div>
+                <button id="cancel-btn" class="secondary-btn">Cancelar</button>
             </div>
 
             <div id="result-screen" class="hidden">
@@ -51,9 +55,10 @@
                     </div>
                 </div>
                 <div id="summary-output" class="content-area"></div>
-                
+
                 <div class="qa-section">
                     <h3>Dúvidas Rápidas</h3>
+                    <p>Em páginas longas, as respostas usam trechos selecionados pelas palavras da pergunta. Inclua termos específicos; partes relevantes podem ficar de fora.</p>
                     <div class="qa-input-group">
                         <input type="text" id="qa-input" placeholder="Pergunte algo sobre o texto...">
                         <button id="qa-btn" title="Enviar"><span>Perguntar</span></button>

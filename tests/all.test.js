@@ -191,3 +191,9 @@ test('TranslationService: detecta idioma e traduz com availability() antes de cr
     delete globalThis.Translator;
     delete globalThis.LanguageDetector;
 });
+
+test('Extraction: ignora barras laterais (aside)', async () => {
+    const page = loadContentScript('<html><body><aside>Relacionados</aside><p>Texto</p></body></html>', 'https://exemplo.com/');
+    const content = await page.request('GET_PAGE_CONTENT');
+    assert.strictEqual(content.text, 'Texto');
+});

@@ -9,7 +9,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
             const bodyClone = document.body.cloneNode(true);
             
             // Remove noise
-            const noise = bodyClone.querySelectorAll('script, style, nav, footer, iframe, noscript, .ads, #ads');
+            const noise = bodyClone.querySelectorAll('script, style, nav, aside, footer, iframe, noscript, .ads, #ads');
             noise.forEach(el => el.remove());
 
             const content = {

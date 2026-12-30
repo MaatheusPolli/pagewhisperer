@@ -7,3 +7,6 @@ docs/
 
 # Arquivos pessoais locais; não incluir em novos commits
 Imagens/
+
+# Dependências
+node_modules/

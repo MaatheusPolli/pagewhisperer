@@ -32,6 +32,8 @@
   - `Ações`: Extração de decisões, tarefas e próximos passos.
 - **Interface de Q&A**: Tire dúvidas específicas sobre o conteúdo da aba ativa.
 - **Tradução Inteligente**: Tradução instantânea para Português (PT-BR) via Chrome Translator API com detecção automática.
+- **Páginas Longas**: Acima de 12.000 caracteres, a página é resumida por partes (com progresso e botão Cancelar) antes do resumo final.
+- **Summarizer API (experimental)**: Opção desligada por padrão que gera os modos Normal e Técnico com a API nativa do Chrome (138+), em inglês. Se não estiver disponível, a extensão usa a Prompt API.
 - **Privacidade Total**: O conteúdo da página nunca sai do seu navegador. Processamento 100% local.
 
 ---
@@ -57,17 +59,16 @@ Como o projeto utiliza APIs experimentais do Chrome, é necessário habilitar as
 4.  Clique em **Carregar sem compactação** e selecione a pasta raiz do projeto.
 5.  Fixe o ícone do PageWhisperer na sua barra de ferramentas.
 
-> ⚠️ O `manifest.json` referencia ícones em `icons/` (16, 48 e 128 px), que ainda precisam ser adicionados para a extensão carregar sem erro.
-
 ## 📂 Estrutura
 
 ```text
 ├── manifest.json                 Manifest V3 (side panel, atalho Ctrl+Shift+P)
-├── background/service-worker.js  abre o painel e roteia mensagens
+├── icons/                        ícones 16, 48 e 128 px
+├── background/service-worker.js  abre o painel, injeta o content script sob demanda
 ├── content/content-script.js     extrai o conteúdo principal da página
 ├── sidepanel/                    panel.html, panel.js, panel.css
-├── services/                     aiService.js, translationService.js
-└── tests/all.test.js             node --test + jsdom
+├── services/                     IA, resumo por partes, Summarizer API, contexto do Q&A, tradução, formatação
+└── tests/                        node --test + jsdom (serviços e painel, com APIs simuladas)
 ```
 
 ## 🧪 Testes
@@ -77,12 +78,6 @@ npm install
 npm test              # node --test
 npm run test:coverage
 ```
-
-## 🗺️ Planejamento
-
-- Roadmap e histórico: [roadmap.md](roadmap.md)
-
----
 
 ## 👤 Autor
 
@@ -96,3 +91,22 @@ Este projeto usa **licença dupla**. O texto completo está em [LICENSE](LICENSE
 - **Uso comercial:** exige licença comercial. Isso inclui usar em produto ou serviço comercial, vender acesso ou derivados, usar em atividades com fins lucrativos e implantar em empresas.
 
 Contato para licença comercial: ma.polli@hotmail.com
+
+
+## Continuidade de perguntas
+
+Perguntas sobre o mesmo texto reutilizam a sessão em memória. Mudar o conteúdo ou gerar um resumo reinicia o contexto de Q&A. Validação local com API simulada; Gemini Nano real permanece para a etapa de integrações. O limite de 5.000 caracteres de contexto continua vigente; perguntas em páginas longas usam seleção lexical, com possibilidade de omissões.
+
+
+O campo **Foco do resumo** permite instruções opcionais de até 1.000 caracteres antes de resumir. O serviço verifica o limite e mantém o modo escolhido como base. Preferências ficam apenas no painel aberto; não são persistidas. Testes usam API simulada; inspeção visual na extensão e modelo real continuam pendentes.
+
+
+## Perguntas sobre páginas longas
+
+Q&A seleciona até quatro trechos de 1.200 caracteres pelas palavras da pergunta, com sobreposição de 200 e limite final de 5.000 caracteres. Sem correspondência, usa o início. Trechos podem omitir informação relevante; não é busca semântica.
+
+Perguntas exigem um resumo gerado a partir da página aberta; resumos reabertos pelo histórico não guardam o texto original.
+
+## Resumo de páginas longas
+
+O texto é dividido em partes de até 10.000 caracteres; cada parte vira notas curtas e as notas alimentam o resumo final (até três passagens, com corte no limite de 12.000 caracteres). Páginas muito grandes demoram proporcionalmente mais e detalhes podem se perder. Limites em caracteres são uma aproximação da janela do modelo; a validação com o Gemini Nano real está pendente.
